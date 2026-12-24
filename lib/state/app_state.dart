@@ -3,7 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../ai/chat_client.dart';
 
-const kDefaultSystem = '''أنت Aisyria، مساعد ذكي. أجب بالعربية باختصار ووضوح، وبالتفصيل فقط إذا طُلب. صحّح الخطأ بلطف. إذا لا تعرف قل لا أعرف.'''
+const kDefaultSystem = '''أنت Aisyria، مساعد ذكي. أجب بالعربية باختصار ووضوح، وبالتفصيل فقط إذا طُلب. صحّح الخطأ بلطف. إذا لا تعرف قل لا أعرف.''';
 
 class AppState extends ChangeNotifier {
   AppState(this._prefs) {
@@ -97,4 +97,12 @@ class AppState extends ChangeNotifier {
       notifyListeners();
     }
   }
+  Future<void> _streamWith(String m, String sys) async {
+    final c = ChatClient(provider, _key);
+    await for (final chunk in c.stream(_msgs, system: sys, model: m)) {
+      _partial += chunk;
+      notifyListeners();
+    }
+  }
+
 }
