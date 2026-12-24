@@ -1,0 +1,90 @@
+import 'dart:convert';
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../ai/chat_client.dart';
+
+class AppState extends ChangeNotifier {
+  AppState(this._prefs) {
+    _prov = _prefs.getInt('prov') ?? 0;
+    _key = _prefs.getString('key') ?? '';
+    _model = _prefs.getString('model') ?? '';
+    _system = _prefs.getString('system') ?? 'أنت مساعد عربي ذكي ومفيد. أجب بالعربية بإيجاز.';
+    _imgModel = _prefs.getString('imgModel') ?? 'flux';
+    _hfToken = _prefs.getString('hfToken') ?? '';
+    _hfVideo = _prefs.getString('hfVideo') ?? 'Lightricks/LTX-Video';
+    final raw = _prefs.getString('history');
+    if (raw != null) {
+      try {
+        _msgs.addAll((jsonDecode(raw) as List)
+            .map((e) => ChatMsg.fromJson(e as Map<String, dynamic>)));
+      } catch (_) {}
+    }
+    if (_model.isEmpty) _model = chatProviders[_prov].defaultModel;
+  }
+
+  final SharedPreferences _prefs;
+  final List<ChatMsg> _msgs = [];
+  int _prov = 0;
+  String _key = '';
+  String _model = '';
+  String _system = '';
+  String _imgModel = 'flux';
+  String _hfToken = '';
+  String _hfVideo = '';
+  bool _busy = false;
+  String? _error;
+  String _partial = '';
+
+  List<ChatMsg> get messages => List.unmodifiable(_msgs);
+  ChatProvider get provider => chatProviders[_prov];
+  int get provIndex => _prov;
+  String get apiKey => _key;
+  String get model => _model;
+  String get system => _system;
+  String get imgModel => _imgModel;
+  String get hfToken => _hfToken;
+  String get hfVideo => _hfVideo;
+  bool get busy => _busy;
+  String? get error => _error;
+  String get partial => _partial;
+
+  void setProvider(int i) {
+    _prov = i;
+    _model = chatProviders[i].defaultModel;
+    _prefs.setInt('prov', i);
+    _prefs.setString('model', _model);
+    notifyListeners();
+  }
+  void setKey(String v) { _key = v; _prefs.setString('key', v); notifyListeners(); }
+  void setModel(String v) { _model = v; _prefs.setString('model', v); notifyListeners(); }
+  void setSystem(String v) { _system = v; _prefs.setString('system', v); notifyListeners(); }
+  void setImgModel(String v) { _imgModel = v; _prefs.setString('imgModel', v); notifyListeners(); }
+  void setHfToken(String v) { _hfToken = v; _prefs.setString('hfToken', v); notifyListeners(); }
+  void setHfVideo(String v) { _hfVideo = v; _prefs.setString('hfVideo', v); notifyListeners(); }
+  void clear() { _msgs.clear(); _prefs.remove('history'); notifyListeners(); }
+
+  Future<void> send(String text) async {
+    if (_busy || text.trim().isEmpty) return;
+    _error = null;
+    _msgs.add(ChatMsg('user', text.trim()));
+    _partial = '';
+    _busy = true;
+    notifyListeners();
+    try {
+      final c = ChatClient(provider, _key);
+      await for (final chunk in c.stream(_msgs, system: _system, model: _model)) {
+        _partial += chunk;
+        notifyListeners();
+      }
+      if (_partial.isNotEmpty) _msgs.add(ChatMsg('assistant', _partial));
+    } catch (e) {
+      _error = e.toString();
+      if (_partial.isNotEmpty) _msgs.add(ChatMsg('assistant', _partial));
+    } finally {
+      _partial = '';
+      _busy = false;
+      _prefs.setString('history', jsonEncode(_msgs.map((m) => m.toJson()).toList()));
+      notifyListeners();
+    }
+  }
+}

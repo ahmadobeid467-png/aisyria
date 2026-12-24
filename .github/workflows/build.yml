@@ -1,0 +1,42 @@
+name: build
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.5'
+          channel: stable
+          cache: true
+      - name: Scaffold android
+        run: |
+          flutter create --platforms=android --project-name aisyria --org sy.aisyria /tmp/sc
+          cp -r /tmp/sc/android .
+          python3 - <<'PY'
+          import pathlib
+          p = pathlib.Path("android/app/src/main/AndroidManifest.xml")
+          s = p.read_text(encoding="utf-8")
+          s = s.replace('<manifest xmlns:android="http://schemas.android.com/apk/res/android">',
+                        '<manifest xmlns:android="http://schemas.android.com/apk/res/android">\n    <uses-permission android:name="android.permission.INTERNET"/>')
+          s = s.replace('android:label="aisyria"', 'android:label="Aisyria"')
+          s = s.replace('<application', '<application android:usesCleartextTraffic="true"', 1)
+          p.write_text(s, encoding="utf-8")
+          PY
+      - name: Deps
+        run: flutter pub get
+      - name: Build APK
+        run: flutter build apk --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aisyria-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
