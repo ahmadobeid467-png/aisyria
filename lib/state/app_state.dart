@@ -3,12 +3,14 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../ai/chat_client.dart';
 
+const kDefaultSystem = '''أنت Aisyria، مساعد ذكي. أجب بالعربية باختصار ووضوح، وبالتفصيل فقط إذا طُلب. صحّح الخطأ بلطف. إذا لا تعرف قل لا أعرف.'''
+
 class AppState extends ChangeNotifier {
   AppState(this._prefs) {
     _prov = _prefs.getInt('prov') ?? 0;
     _key = _prefs.getString('key') ?? '';
     _model = _prefs.getString('model') ?? '';
-    _system = _prefs.getString('system') ?? 'أنت مساعد عربي ذكي ومفيد. أجب بالعربية بإيجاز.';
+    _system = _prefs.getString('sys_v2') ?? kDefaultSystem;
     _imgModel = _prefs.getString('imgModel') ?? 'flux';
     _hfToken = _prefs.getString('hfToken') ?? '';
     _hfVideo = _prefs.getString('hfVideo') ?? 'Lightricks/LTX-Video';
@@ -57,7 +59,7 @@ class AppState extends ChangeNotifier {
   }
   void setKey(String v) { _key = v; _prefs.setString('key', v); notifyListeners(); }
   void setModel(String v) { _model = v; _prefs.setString('model', v); notifyListeners(); }
-  void setSystem(String v) { _system = v; _prefs.setString('system', v); notifyListeners(); }
+  void setSystem(String v) { _system = v; _prefs.setString('sys_v2', v); notifyListeners(); }
   void setImgModel(String v) { _imgModel = v; _prefs.setString('imgModel', v); notifyListeners(); }
   void setHfToken(String v) { _hfToken = v; _prefs.setString('hfToken', v); notifyListeners(); }
   void setHfVideo(String v) { _hfVideo = v; _prefs.setString('hfVideo', v); notifyListeners(); }
@@ -70,11 +72,19 @@ class AppState extends ChangeNotifier {
     _partial = '';
     _busy = true;
     notifyListeners();
+    final now = DateTime.now();
+    final ctx = '$_system ${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')} ${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';
     try {
-      final c = ChatClient(provider, _key);
-      await for (final chunk in c.stream(_msgs, system: _system, model: _model)) {
-        _partial += chunk;
-        notifyListeners();
+      try {
+        await _streamWith(_model, ctx);
+      } catch (e) {
+        final es = e.toString().toLowerCase();
+        if (es.contains('429') || es.contains('503') || es.contains('timeout') || es.contains('model') || es.contains('502')) {
+          _partial = '';
+          await _streamWith('openai', ctx);
+        } else {
+          rethrow;
+        }
       }
       if (_partial.isNotEmpty) _msgs.add(ChatMsg('assistant', _partial));
     } catch (e) {

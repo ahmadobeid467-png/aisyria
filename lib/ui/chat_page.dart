@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../ai/chat_client.dart';
 import '../state/app_state.dart';
 import 'colors.dart';
 
@@ -74,8 +75,35 @@ class _ChatPageState extends State<ChatPage> {
                 : items,
           ),
         ),
+        _chips(s),
         _input(s),
       ]),
+    );
+  }
+
+  Widget _chips(AppState s) {
+    return Container(
+      height: 42,
+      color: kBg,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        children: [
+          for (final e in kModelPresets.entries)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 5),
+              child: ChoiceChip(
+                label: Text(e.key,
+                    style: TextStyle(
+                        fontSize: 11, color: s.model == e.value ? kBg : kTxt)),
+                selected: s.model == e.value,
+                selectedColor: kGold,
+                backgroundColor: kBg2,
+                onSelected: (_) => s.setModel(e.value),
+              ),
+            ),
+        ],
+      ),
     );
   }
 

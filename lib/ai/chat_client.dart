@@ -18,6 +18,14 @@ class ChatProvider {
   });
 }
 
+const kModelPresets = <String, String>{
+  'سريع': 'openai',
+  'ذكي': 'openai-large',
+  'تفكير': 'openai-reasoning',
+  'بحث': 'searchgpt',
+  'كود': 'qwen-coder',
+};
+
 const chatProviders = <ChatProvider>[
   ChatProvider(name: 'Pollinations (بدون مفتاح)', flavor: AiFlavor.openai, baseUrl: 'https://text.pollinations.ai/openai', defaultModel: 'openai', keyless: true),
   ChatProvider(name: 'Groq', flavor: AiFlavor.openai, baseUrl: 'https://api.groq.com/openai/v1', defaultModel: 'llama-3.3-70b-versatile'),
