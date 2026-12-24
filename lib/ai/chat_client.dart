@@ -26,6 +26,49 @@ const kModelPresets = <String, String>{
   'كود': 'qwen-coder',
 };
 
+
+String presetModel(ChatProvider p, String key) {
+  final n = p.name;
+  if (n.contains('Groq')) {
+    switch (key) {
+      case 'سريع':
+        return 'llama-3.1-8b-instant';
+      case 'ذكي':
+        return 'llama-3.3-70b-versatile';
+      case 'تفكير':
+        return 'deepseek-r1-distill-llama-70b';
+      case 'بحث':
+      case 'كود':
+        return 'llama-3.3-70b-versatile';
+    }
+    return p.defaultModel;
+  }
+  if (n.contains('Gemini')) {
+    switch (key) {
+      case 'سريع':
+        return 'gemini-2.0-flash-lite';
+      case 'ذكي':
+      case 'تفكير':
+      case 'بحث':
+      case 'كود':
+        return 'gemini-2.0-flash';
+    }
+    return p.defaultModel;
+  }
+  if (n.contains('OpenRouter')) {
+    switch (key) {
+      case 'سريع':
+        return 'meta-llama/llama-3.1-8b-instruct:free';
+      case 'ذكي':
+        return 'meta-llama/llama-3.3-70b-instruct:free';
+      case 'كود':
+        return 'qwen/qwen-2.5-coder-32b-instruct:free';
+    }
+    return p.defaultModel;
+  }
+  return kModelPresets[key] ?? p.defaultModel;
+}
+
 const chatProviders = <ChatProvider>[
   ChatProvider(name: 'Pollinations (بدون مفتاح)', flavor: AiFlavor.openai, baseUrl: 'https://text.pollinations.ai/openai', defaultModel: 'openai', keyless: true),
   ChatProvider(name: 'Groq', flavor: AiFlavor.openai, baseUrl: 'https://api.groq.com/openai/v1', defaultModel: 'llama-3.3-70b-versatile'),

@@ -95,11 +95,11 @@ class _ChatPageState extends State<ChatPage> {
               child: ChoiceChip(
                 label: Text(e.key,
                     style: TextStyle(
-                        fontSize: 11, color: s.model == e.value ? kBg : kTxt)),
-                selected: s.model == e.value,
+                        fontSize: 11, color: s.model == presetModel(s.provider, e.key) ? kBg : kTxt)),
+                selected: s.model == presetModel(s.provider, e.key),
                 selectedColor: kGold,
                 backgroundColor: kBg2,
-                onSelected: (_) => s.setModel(e.value),
+                onSelected: (_) => s.setModel(presetModel(s.provider, e.key)),
               ),
             ),
         ],

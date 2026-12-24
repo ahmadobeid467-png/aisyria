@@ -79,9 +79,9 @@ class AppState extends ChangeNotifier {
         await _streamWith(_model, ctx);
       } catch (e) {
         final es = e.toString().toLowerCase();
-        if (es.contains('429') || es.contains('503') || es.contains('timeout') || es.contains('model') || es.contains('502')) {
+        if (es.contains('429') || es.contains('503') || es.contains('timeout') || es.contains('model') || es.contains('502') || es.contains('403') || es.contains('404')) {
           _partial = '';
-          await _streamWith('openai', ctx);
+          await _streamWith(provider.defaultModel, ctx);
         } else {
           rethrow;
         }
