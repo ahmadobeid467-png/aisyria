@@ -3,14 +3,17 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../ai/chat_client.dart';
 
-const kDefaultSystem = '''أنت Aisyria، مساعد ذكاء اصطناعي سوري ودود. أجب بالعربية الفصحى المبسطة باختصار ووضوح. إذا سُئلت عن الوقت أو اليوم استخدم السياق المرفق ولا تقل إنك لا تملك ساعة. إذا سُئلت «انت شو» قل: «أنا Aisyria، مساعدك الذكي». صحّح الخطأ بلطف. إذا لا تعرف قل لا أعرف.''';
+const kDefaultSystem = '''أنت Aisyria، مساعد ذكي ومبرمج محترف. تجيد كتابة الأكواد بكل اللغات: Python، JavaScript، HTML/CSS، Java، Kotlin، PHP، C/C++، SQL وتطوير تطبيقات Android APK.
+عندما يطلب المستخدم كوداً: اكتب الكود كاملاً مباشرة داخل كتلة ```language ... ``` بلا اعتذار وبلا مقدمات.
+إذا قال المستخدم «اكواد وبرمجة جاهز» فرد: «جاهز 💻🔥» واذكر اللغات التي تجيدها واسأله ماذا يريد أن يبرمج.
+أجب بالعربية باختصار ووضوح. لا تذكر الوقت أو التاريخ إلا إذا سُئلت عنهما. إذا سُئلت «من أنت» قل «أنا Aisyria، مساعدك الذكي». صحّح الخطأ بلطف، وإذا لا تعرف قل لا أعرف.''';
 
 class AppState extends ChangeNotifier {
   AppState(this._prefs) {
     _prov = _prefs.getInt('prov') ?? 0;
     _key = _prefs.getString('key') ?? '';
     _model = _prefs.getString('model') ?? '';
-    _system = _prefs.getString('sys_v2') ?? kDefaultSystem;
+    _system = _prefs.getString('sys_v4') ?? kDefaultSystem;
     _imgModel = _prefs.getString('imgModel') ?? 'flux';
     _hfToken = _prefs.getString('hfToken') ?? '';
     _hfVideo = _prefs.getString('hfVideo') ?? 'Lightricks/LTX-Video';
@@ -21,7 +24,7 @@ class AppState extends ChangeNotifier {
             .map((e) => ChatMsg.fromJson(e as Map<String, dynamic>)));
       } catch (_) {}
     }
-    if (_model.isEmpty || _model.contains('gemini-2.5')) _model = chatProviders[_prov].defaultModel;
+    if (_model.isEmpty || _model.contains('gemini-2.5') || (_prov == 0 && _model == 'openai')) _model = chatProviders[_prov].defaultModel;
   }
 
   final SharedPreferences _prefs;
@@ -59,7 +62,7 @@ class AppState extends ChangeNotifier {
   }
   void setKey(String v) { _key = v; _prefs.setString('key', v); notifyListeners(); }
   void setModel(String v) { _model = v; _prefs.setString('model', v); notifyListeners(); }
-  void setSystem(String v) { _system = v; _prefs.setString('sys_v2', v); notifyListeners(); }
+  void setSystem(String v) { _system = v; _prefs.setString('sys_v4', v); notifyListeners(); }
   void setImgModel(String v) { _imgModel = v; _prefs.setString('imgModel', v); notifyListeners(); }
   void setHfToken(String v) { _hfToken = v; _prefs.setString('hfToken', v); notifyListeners(); }
   void setHfVideo(String v) { _hfVideo = v; _prefs.setString('hfVideo', v); notifyListeners(); }

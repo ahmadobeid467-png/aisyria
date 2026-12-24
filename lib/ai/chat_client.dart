@@ -73,7 +73,7 @@ String presetModel(ChatProvider p, String key) {
 }
 
 const chatProviders = <ChatProvider>[
-  ChatProvider(name: 'Pollinations (بدون مفتاح)', flavor: AiFlavor.openai, baseUrl: 'https://text.pollinations.ai/openai', defaultModel: 'openai', keyless: true),
+  ChatProvider(name: 'Pollinations (بدون مفتاح)', flavor: AiFlavor.openai, baseUrl: 'https://text.pollinations.ai/openai', defaultModel: 'mistral', keyless: true),
   ChatProvider(name: 'Groq', flavor: AiFlavor.openai, baseUrl: 'https://api.groq.com/openai/v1', defaultModel: 'llama-3.3-70b-versatile'),
   ChatProvider(name: 'OpenAI', flavor: AiFlavor.openai, baseUrl: 'https://api.openai.com/v1', defaultModel: 'gpt-4o-mini'),
   ChatProvider(name: 'OpenRouter', flavor: AiFlavor.openai, baseUrl: 'https://openrouter.ai/api/v1', defaultModel: 'meta-llama/llama-3.3-70b-instruct:free'),
