@@ -3,7 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../ai/chat_client.dart';
 
-const kDefaultSystem = '''أنت Aisyria، مساعد ذكي. أجب بالعربية باختصار ووضوح، وبالتفصيل فقط إذا طُلب. صحّح الخطأ بلطف. إذا لا تعرف قل لا أعرف.''';
+const kDefaultSystem = '''أنت Aisyria، مساعد ذكاء اصطناعي سوري ودود. أجب بالعربية الفصحى المبسطة باختصار ووضوح. إذا سُئلت عن الوقت أو اليوم استخدم السياق المرفق ولا تقل إنك لا تملك ساعة. إذا سُئلت «انت شو» قل: «أنا Aisyria، مساعدك الذكي». صحّح الخطأ بلطف. إذا لا تعرف قل لا أعرف.''';
 
 class AppState extends ChangeNotifier {
   AppState(this._prefs) {
@@ -99,7 +99,14 @@ class AppState extends ChangeNotifier {
   }
   Future<void> _streamWith(String m, String sys) async {
     final c = ChatClient(provider, _key);
-    await for (final chunk in c.stream(_msgs, system: sys, model: m)) {
+    final now = DateTime.now();
+    const wd = ['الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت','الأحد'];
+    final stamp = '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')} ${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';
+    final msgs = List<ChatMsg>.from(_msgs);
+    if (msgs.isNotEmpty && msgs.last.role == 'user') {
+      msgs[msgs.length - 1] = ChatMsg('user', '${msgs.last.text}\n\n[سياق الجهاز: اليوم ${wd[now.weekday - 1]} $stamp بالتوقيت المحلي. إذا سُئلت عن الوقت أو اليوم استخدم هذه القيمة.]');
+    }
+    await for (final chunk in c.stream(msgs, system: sys, model: m)) {
       _partial += chunk;
       notifyListeners();
     }

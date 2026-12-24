@@ -35,6 +35,8 @@ String presetModel(ChatProvider p, String key) {
         return 'llama-3.1-8b-instant';
       case 'ذكي':
         return 'llama-3.3-70b-versatile';
+      case 'سريع':
+        return 'llama-3.1-8b-instant';
       case 'تفكير':
         return 'deepseek-r1-distill-llama-70b';
       case 'بحث':
@@ -46,7 +48,8 @@ String presetModel(ChatProvider p, String key) {
   if (n.contains('Gemini')) {
     switch (key) {
       case 'سريع':
-        return 'gemini-2.0-flash-lite';
+        return 'gemini-2.5-flash';
+
       case 'ذكي':
       case 'تفكير':
       case 'بحث':
@@ -72,9 +75,10 @@ String presetModel(ChatProvider p, String key) {
 const chatProviders = <ChatProvider>[
   ChatProvider(name: 'Pollinations (بدون مفتاح)', flavor: AiFlavor.openai, baseUrl: 'https://text.pollinations.ai/openai', defaultModel: 'openai', keyless: true),
   ChatProvider(name: 'Groq', flavor: AiFlavor.openai, baseUrl: 'https://api.groq.com/openai/v1', defaultModel: 'llama-3.3-70b-versatile'),
+  ChatProvider(name: 'OpenAI', flavor: AiFlavor.openai, baseUrl: 'https://api.openai.com/v1', defaultModel: 'gpt-4o-mini'),
   ChatProvider(name: 'OpenRouter', flavor: AiFlavor.openai, baseUrl: 'https://openrouter.ai/api/v1', defaultModel: 'meta-llama/llama-3.3-70b-instruct:free'),
   ChatProvider(name: 'Ollama (محلي)', flavor: AiFlavor.openai, baseUrl: 'http://127.0.0.1:11434/v1', defaultModel: 'llama3.2'),
-  ChatProvider(name: 'Gemini', flavor: AiFlavor.gemini, baseUrl: 'https://generativelanguage.googleapis.com/v1beta', defaultModel: 'gemini-2.0-flash'),
+  ChatProvider(name: 'Gemini (مفتاح مجاني)', flavor: AiFlavor.gemini, baseUrl: 'https://generativelanguage.googleapis.com/v1beta', defaultModel: 'gemini-2.5-flash'),
 ];
 
 class ChatMsg {
