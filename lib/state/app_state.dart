@@ -21,7 +21,7 @@ class AppState extends ChangeNotifier {
             .map((e) => ChatMsg.fromJson(e as Map<String, dynamic>)));
       } catch (_) {}
     }
-    if (_model.isEmpty) _model = chatProviders[_prov].defaultModel;
+    if (_model.isEmpty || _model.contains('gemini-2.5')) _model = chatProviders[_prov].defaultModel;
   }
 
   final SharedPreferences _prefs;
@@ -68,6 +68,13 @@ class AppState extends ChangeNotifier {
   Future<void> send(String text) async {
     if (_busy || text.trim().isEmpty) return;
     _error = null;
+    if (!provider.keyless && _key.trim().isEmpty) {
+      _prov = 0;
+      _model = kModelPresets['سريع'] ?? 'mistral';
+      _prefs.setInt('prov', 0);
+      _prefs.setString('model', _model);
+      notifyListeners();
+    }
     _msgs.add(ChatMsg('user', text.trim()));
     _partial = '';
     _busy = true;

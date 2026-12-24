@@ -48,7 +48,7 @@ String presetModel(ChatProvider p, String key) {
   if (n.contains('Gemini')) {
     switch (key) {
       case 'سريع':
-        return 'gemini-2.5-flash';
+        return 'gemini-2.0-flash';
 
       case 'ذكي':
       case 'تفكير':
@@ -78,7 +78,7 @@ const chatProviders = <ChatProvider>[
   ChatProvider(name: 'OpenAI', flavor: AiFlavor.openai, baseUrl: 'https://api.openai.com/v1', defaultModel: 'gpt-4o-mini'),
   ChatProvider(name: 'OpenRouter', flavor: AiFlavor.openai, baseUrl: 'https://openrouter.ai/api/v1', defaultModel: 'meta-llama/llama-3.3-70b-instruct:free'),
   ChatProvider(name: 'Ollama (محلي)', flavor: AiFlavor.openai, baseUrl: 'http://127.0.0.1:11434/v1', defaultModel: 'llama3.2'),
-  ChatProvider(name: 'Gemini (مفتاح مجاني)', flavor: AiFlavor.gemini, baseUrl: 'https://generativelanguage.googleapis.com/v1beta', defaultModel: 'gemini-2.5-flash'),
+  ChatProvider(name: 'Gemini (مفتاح مجاني)', flavor: AiFlavor.gemini, baseUrl: 'https://generativelanguage.googleapis.com/v1beta', defaultModel: 'gemini-2.0-flash'),
 ];
 
 class ChatMsg {
