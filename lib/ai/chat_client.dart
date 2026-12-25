@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 
@@ -25,7 +26,7 @@ const chatProviders = <ChatProvider>[
   ChatProvider(name: 'OpenRouter', flavor: AiFlavor.openai, baseUrl: 'https://openrouter.ai/api/v1', defaultModel: 'meta-llama/llama-3.3-70b-instruct:free'),
   ChatProvider(name: 'Ollama (محلي)', flavor: AiFlavor.openai, baseUrl: 'http://127.0.0.1:11434/v1', defaultModel: 'llama3.2'),
   ChatProvider(name: 'Gemini (مفتاح مجاني)', flavor: AiFlavor.gemini, baseUrl: 'https://generativelanguage.googleapis.com/v1beta', defaultModel: 'gemini-2.0-flash'),
-  ChatProvider(name: 'GitHub Models (بدون حجب)', flavor: AiFlavor.openai, baseUrl: 'https://models.github.ai/inference', defaultModel: 'openai/gpt-4o-mini'),
+  ChatProvider(name: 'GitHub Models (بدون حجب)', flavor: AiFlavor.openai, baseUrl: 'https://models.github.ai/inference', defaultModel: 'deepseek/DeepSeek-V3-0324'),
 ];
 
 const kModelPresets = <String, String>{
@@ -41,11 +42,11 @@ String presetModel(ChatProvider p, String key) {
   if (p.keyless) return 'openai-fast';
   if (n.contains('GitHub')) {
     switch (key) {
-      case 'سريع': return 'openai/gpt-4o-mini';
-      case 'ذكي': return 'openai/gpt-4o';
+      case 'سريع': return 'deepseek/DeepSeek-V3-0324';
+      case 'ذكي': return 'deepseek/DeepSeek-R1';
       case 'تفكير': return 'deepseek/DeepSeek-R1';
-      case 'بحث': return 'openai/gpt-4o';
-      case 'كود': return 'openai/gpt-4o';
+      case 'بحث': return 'deepseek/DeepSeek-V3-0324';
+      case 'كود': return 'deepseek/DeepSeek-V3-0324';
     }
     return p.defaultModel;
   }
@@ -110,10 +111,34 @@ class ChatClient {
     final client = http.Client();
     try {
       final isGitHub = cfg.name.contains('GitHub');
-      final msgs = <Map<String, String>>[
-        if (system != null && system.isNotEmpty) {'role': 'system', 'content': system},
-        for (final m in history) {'role': m.role, 'content': m.text},
-      ];
+      final lowModel = model.toLowerCase();
+      final isReasoner = lowModel.contains('r1') || lowModel.contains('reason');
+
+      final msgs = <Map<String, String>>[];
+      if (isReasoner) {
+        var injected = false;
+        for (final m in history) {
+          if (!injected && m.role == 'user') {
+            final t = (system != null && system.isNotEmpty)
+                ? '${system}\n\n${m.text}'
+                : m.text;
+            msgs.add({'role': 'user', 'content': t});
+            injected = true;
+          } else {
+            msgs.add({'role': m.role, 'content': m.text});
+          }
+        }
+        if (!injected && system != null && system.isNotEmpty) {
+          msgs.insert(0, {'role': 'user', 'content': system});
+        }
+      } else {
+        if (system != null && system.isNotEmpty) {
+          msgs.add({'role': 'system', 'content': system});
+        }
+        for (final m in history) {
+          msgs.add({'role': m.role, 'content': m.text});
+        }
+      }
 
       final headers = <String, String>{
         'Content-Type': 'application/json',
@@ -125,15 +150,21 @@ class ChatClient {
       final body = jsonEncode({
         'model': model,
         'messages': msgs,
-        'stream': !isGitHub,
-        if (!isGitHub) 'temperature': 0.7,
+        'stream': true,
+        if (!isReasoner) 'temperature': 0.7,
       });
 
       final req = http.Request('POST', Uri.parse('${cfg.baseUrl}/chat/completions'))
         ..headers.addAll(headers)
         ..body = body;
 
-      final resp = await client.send(req);
+      http.StreamedResponse resp;
+      try {
+        resp = await client.send(req).timeout(const Duration(seconds: 45));
+      } on TimeoutException {
+        yield '⚠️ مهلة الاتصال — جرّب مرة ثانية';
+        return;
+      }
 
       if (resp.statusCode < 200 || resp.statusCode >= 300) {
         final err = await resp.stream.bytesToString();
@@ -141,18 +172,34 @@ class ChatClient {
         return;
       }
 
-      if (isGitHub) {
+      final ct = (resp.headers['content-type'] ?? '').toLowerCase();
+      if (!ct.contains('text/event-stream')) {
         final raw = await resp.stream.bytesToString();
-        final j = jsonDecode(raw) as Map<String, dynamic>;
-        final choices = j['choices'] as List?;
-        final content = (choices != null && choices.isNotEmpty)
-            ? (choices.first['message']?['content'] as String? ?? '')
-            : '';
-        if (content.isNotEmpty) yield content;
+        try {
+          final j = jsonDecode(raw) as Map<String, dynamic>;
+          final choices = j['choices'] as List?;
+          if (choices != null && choices.isNotEmpty) {
+            final msg = choices.first['message'] as Map<String, dynamic>?;
+            final reasoning = msg?['reasoning_content'] ?? msg?['reasoning'];
+            final content = msg?['content'] as String? ?? '';
+            if (reasoning is String && reasoning.isNotEmpty) {
+              yield '💭 $reasoning\n\n---\n\n';
+            }
+            if (content.isNotEmpty) yield content;
+          } else {
+            final err = j['error']?['message'] as String? ??
+                j['message'] as String?;
+            if (err != null && err.isNotEmpty) yield '⚠️ $err';
+          }
+        } catch (_) {
+          yield '⚠️ رد غير متوقع: ${_short(raw)}';
+        }
         return;
       }
 
       String buffer = '';
+      bool sawReasoning = false;
+      bool sepSent = false;
       await for (final chunk in resp.stream.transform(utf8.decoder)) {
         buffer += chunk;
         final lines = buffer.split('\n');
@@ -164,8 +211,22 @@ class ChatClient {
           if (data.isEmpty || data == '[DONE]') continue;
           try {
             final j = jsonDecode(data) as Map<String, dynamic>;
-            final delta = j['choices']?[0]?['delta']?['content'];
-            if (delta is String && delta.isNotEmpty) yield delta;
+            final delta = j['choices']?[0]?['delta'];
+            if (delta is Map<String, dynamic>) {
+              final r = delta['reasoning_content'] ?? delta['reasoning'];
+              if (r is String && r.isNotEmpty) {
+                sawReasoning = true;
+                yield r;
+              }
+              final c = delta['content'];
+              if (c is String && c.isNotEmpty) {
+                if (sawReasoning && !sepSent) {
+                  sepSent = true;
+                  yield '\n\n---\n\n';
+                }
+                yield c;
+              }
+            }
           } catch (_) {}
         }
       }
@@ -199,7 +260,13 @@ class ChatClient {
         ..headers['Content-Type'] = 'application/json'
         ..body = body;
 
-      final resp = await client.send(req);
+      http.StreamedResponse resp;
+      try {
+        resp = await client.send(req).timeout(const Duration(seconds: 45));
+      } on TimeoutException {
+        yield '⚠️ مهلة الاتصال — جرّب مرة ثانية';
+        return;
+      }
 
       if (resp.statusCode < 200 || resp.statusCode >= 300) {
         final err = await resp.stream.bytesToString();
