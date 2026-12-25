@@ -1,0 +1,37 @@
+name: build-native
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'native-ai-syria/**'
+      - '.github/workflows/native-build.yml'
+  workflow_dispatch:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+
+      - name: Build APK
+        working-directory: native-ai-syria
+        run: |
+          gradle wrapper --gradle-version 8.10.2
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ai-syria-apk
+          path: native-ai-syria/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
