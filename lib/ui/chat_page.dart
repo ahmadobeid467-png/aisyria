@@ -3,6 +3,9 @@ import 'package:provider/provider.dart';
 import '../ai/chat_client.dart';
 import '../state/app_state.dart';
 import 'colors.dart';
+import 'syria_theme.dart';
+
+const _reasoningSep = '\n\n---\n\n';
 
 class ChatPage extends StatefulWidget {
   const ChatPage({super.key});
@@ -44,36 +47,35 @@ class _ChatPageState extends State<ChatPage> {
       if (s.busy && s.partial.isEmpty) _bubble(false, '…'),
       if (s.error != null) _err(s.error!),
     ];
+    final empty = s.messages.isEmpty && s.partial.isEmpty && !s.busy && s.error == null;
     return Scaffold(
       backgroundColor: kBg,
       appBar: AppBar(
-        backgroundColor: kBg2,
-        foregroundColor: kGold,
+        backgroundColor: kBg,
+        foregroundColor: kInk,
         title: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Text('Aisyria', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+          const Text('Aisyria',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: kGreen)),
           Text('${s.provider.name} • ${s.model}',
               style: const TextStyle(fontSize: 11, color: kDim)),
         ]),
         actions: [
-          IconButton(icon: const Icon(Icons.delete_outline), onPressed: s.clear),
+          IconButton(
+            icon: const Icon(Icons.delete_outline),
+            onPressed: s.clear,
+            tooltip: 'محادثة جديدة',
+          ),
         ],
       ),
       body: Column(children: [
         Expanded(
-          child: ListView(
-            controller: _scroll,
-            padding: const EdgeInsets.all(12),
-            children: items.isEmpty
-                ? const [
-                    Center(
-                      child: Padding(
-                        padding: EdgeInsets.only(top: 60),
-                        child: Text('اسأل أي شي', style: TextStyle(color: kDim)),
-                      ),
-                    )
-                  ]
-                : items,
-          ),
+          child: empty
+              ? _welcome()
+              : ListView(
+                  controller: _scroll,
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                  children: items,
+                ),
         ),
         _chips(s),
         _input(s),
@@ -81,24 +83,53 @@ class _ChatPageState extends State<ChatPage> {
     );
   }
 
+  Widget _welcome() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SyriaStar(size: 88),
+            const SizedBox(height: 18),
+            const Text('مرحباً',
+                style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: kInk)),
+            const SizedBox(height: 6),
+            const Text('شو بدك نبرمج اليوم؟',
+                style: TextStyle(fontSize: 15, color: kDim)),
+            const SizedBox(height: 18),
+            const SizedBox(width: 180, child: SyriaRule()),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _chips(AppState s) {
-    return Container(
-      height: 42,
-      color: kBg,
+    return SizedBox(
+      height: 44,
       child: ListView(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 10),
         children: [
           for (final e in kModelPresets.entries)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 5),
               child: ChoiceChip(
-                label: Text(e.key,
-                    style: TextStyle(
-                        fontSize: 11, color: s.model == presetModel(s.provider, e.key) ? kBg : kTxt)),
+                label: Text(e.key),
+                labelStyle: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: s.model == presetModel(s.provider, e.key)
+                      ? Colors.white
+                      : kInk,
+                ),
                 selected: s.model == presetModel(s.provider, e.key),
-                selectedColor: kGold,
-                backgroundColor: kBg2,
+                showCheckmark: false,
+                selectedColor: kGreen,
+                backgroundColor: kPaper,
+                side: const BorderSide(color: kLine),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
                 onSelected: (_) => s.setModel(presetModel(s.provider, e.key)),
               ),
             ),
@@ -109,13 +140,13 @@ class _ChatPageState extends State<ChatPage> {
 
   Widget _input(AppState s) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
-      color: kBg2,
+      padding: const EdgeInsets.fromLTRB(12, 6, 12, 12),
+      color: kBg,
       child: Row(children: [
         Expanded(
           child: TextField(
             controller: _ctrl,
-            style: const TextStyle(color: kTxt),
+            style: const TextStyle(color: kInk, fontSize: 15),
             minLines: 1,
             maxLines: 4,
             textInputAction: TextInputAction.send,
@@ -124,50 +155,94 @@ class _ChatPageState extends State<ChatPage> {
               hintText: 'اكتب رسالتك…',
               hintStyle: const TextStyle(color: kDim),
               filled: true,
-              fillColor: kBg,
+              fillColor: kPaper,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(22),
-                borderSide: BorderSide.none,
+                borderRadius: BorderRadius.circular(26),
+                borderSide: const BorderSide(color: kLine),
               ),
-              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(26),
+                borderSide: const BorderSide(color: kLine),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(26),
+                borderSide: const BorderSide(color: kGreen, width: 1.4),
+              ),
             ),
           ),
         ),
         const SizedBox(width: 8),
         IconButton(
           onPressed: s.busy ? null : _send,
-          style: IconButton.styleFrom(backgroundColor: kGold, foregroundColor: kBg),
+          style: IconButton.styleFrom(
+            backgroundColor: kGreen,
+            foregroundColor: Colors.white,
+            disabledBackgroundColor: kLine,
+            disabledForegroundColor: kDim,
+            minimumSize: const Size(46, 46),
+          ),
           icon: const Icon(Icons.send_rounded),
+          tooltip: 'إرسال',
         ),
       ]),
     );
   }
 
   Widget _bubble(bool user, String text) {
-    return Align(
-      alignment: user ? Alignment.centerRight : Alignment.centerLeft,
-      child: Container(
-        margin: const EdgeInsets.symmetric(vertical: 4),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.82),
-        decoration: BoxDecoration(
-          color: user ? const Color(0xFF0F4B36) : const Color(0xFFF5EFD8),
-          borderRadius: BorderRadius.only(
-            topLeft: const Radius.circular(16),
-            topRight: const Radius.circular(16),
-            bottomLeft: Radius.circular(user ? 16 : 4),
-            bottomRight: Radius.circular(user ? 4 : 16),
+    if (user) {
+      return Align(
+        alignment: Alignment.centerRight,
+        child: Container(
+          margin: const EdgeInsets.symmetric(vertical: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          constraints:
+              BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.8),
+          decoration: const BoxDecoration(
+            color: kGreenSoft,
+            borderRadius: BorderRadius.only(
+              topLeft: Radius.circular(18),
+              topRight: Radius.circular(18),
+              bottomLeft: Radius.circular(18),
+              bottomRight: Radius.circular(6),
+            ),
           ),
-          border: Border.all(color: kGold.withAlpha(user ? 90 : 140)),
-        ),
-        child: SelectableText(
-          text,
-          style: TextStyle(
-            color: user ? kTxt : const Color(0xFF0A3B2A),
-            fontSize: 15,
-            height: 1.5,
+          child: SelectableText(
+            text,
+            style: const TextStyle(color: kInk, fontSize: 15, height: 1.5),
           ),
         ),
+      );
+    }
+    return _assistant(text);
+  }
+
+  Widget _assistant(String text) {
+    final idx = text.indexOf(_reasoningSep);
+    if (idx >= 0) {
+      final reasoning = text.substring(0, idx).trim();
+      final answer = text.substring(idx + _reasoningSep.length).trim();
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (reasoning.isNotEmpty)
+              _ThinkingBlock(reasoning: reasoning),
+            if (answer.isNotEmpty)
+              SelectableText(
+                answer,
+                style: const TextStyle(color: kInk, fontSize: 15, height: 1.6),
+              ),
+          ],
+        ),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: SelectableText(
+        text,
+        style: const TextStyle(color: kInk, fontSize: 15, height: 1.6),
       ),
     );
   }
@@ -177,11 +252,65 @@ class _ChatPageState extends State<ChatPage> {
       margin: const EdgeInsets.symmetric(vertical: 6),
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: const Color(0xFFC8102E).withAlpha(40),
+        color: kRed.withAlpha(20),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFC8102E)),
+        border: Border.all(color: kRed.withAlpha(120)),
       ),
-      child: Text(e, style: const TextStyle(color: Color(0xFFFFD7DC), fontSize: 12)),
+      child: Text(e, style: const TextStyle(color: kRed, fontSize: 12)),
+    );
+  }
+}
+
+class _ThinkingBlock extends StatefulWidget {
+  const _ThinkingBlock({required this.reasoning});
+  final String reasoning;
+  @override
+  State<_ThinkingBlock> createState() => _ThinkingBlockState();
+}
+
+class _ThinkingBlockState extends State<_ThinkingBlock> {
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      decoration: BoxDecoration(
+        color: kPaper,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: kLine),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: () => setState(() => _open = !_open),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(_open ? Icons.expand_less : Icons.expand_more,
+                      size: 18, color: kInkSoft),
+                  const SizedBox(width: 6),
+                  const Text('تم التفكير',
+                      style: TextStyle(
+                          fontSize: 12, color: kInkSoft, fontWeight: FontWeight.w600)),
+                ],
+              ),
+            ),
+          ),
+          if (_open)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+              child: SelectableText(
+                widget.reasoning,
+                style: const TextStyle(fontSize: 12.5, color: kInkSoft, height: 1.5),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

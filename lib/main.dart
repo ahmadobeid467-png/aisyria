@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'state/app_state.dart';
 import 'ui/chat_page.dart';
 import 'ui/colors.dart';
+import 'ui/syria_theme.dart';
 import 'ui/image_page.dart';
 import 'ui/settings_page.dart';
 import 'ui/video_page.dart';
@@ -25,7 +26,7 @@ class AisyriaApp extends StatelessWidget {
         child: MaterialApp(
           debugShowCheckedModeBanner: false,
           title: 'Aisyria',
-          theme: ThemeData(useMaterial3: true, brightness: Brightness.dark),
+          theme: syriaTheme(),
           locale: const Locale('ar', 'SY'),
           supportedLocales: const [Locale('ar', 'SY')],
           localizationsDelegates: const [
@@ -57,9 +58,9 @@ class _HomeShellState extends State<HomeShell> {
         currentIndex: _i,
         onTap: (v) => setState(() => _i = v),
         type: BottomNavigationBarType.fixed,
-        backgroundColor: kBg2,
-        selectedItemColor: kGold,
-        unselectedItemColor: kDim,
+        backgroundColor: kPaper,
+        selectedItemColor: kGreen,
+        unselectedItemColor: kInkSoft,
         items: const [
           BottomNavigationBarItem(icon: Icon(Icons.chat_rounded), label: 'محادثة'),
           BottomNavigationBarItem(icon: Icon(Icons.image_rounded), label: 'صور'),
